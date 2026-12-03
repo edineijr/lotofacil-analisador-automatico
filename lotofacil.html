@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6d28d9" />
+  <title>Analisador Estatístico Lotofácil</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f3f4f6;
+      color: #111827;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ball-lotofacil {
+      background: linear-gradient(145deg, #8b5cf6, #6d28d9);
+      box-shadow: 0 2px 5px rgba(109, 40, 217, 0.28);
+    }
+    .ball-repeated {
+      background: linear-gradient(145deg, #7c3aed, #5b21b6);
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(109, 40, 217, 0.3);
+    }
+    .ball-new {
+      background-color: #f3f4f6;
+      color: #1f2937;
+      border: 1.5px solid #d1d5db;
+    }
+    .spinner {
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      width: 15px;
+      height: 15px;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="pb-12">
+  <!-- Cabeçalho -->
+  <header class="bg-gradient-to-r from-purple-800 via-purple-700 to-indigo-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+          Analisador Estatístico Lotofácil
+        </h1>
+        <p class="text-[11px] text-purple-200 font-medium">
+          Janela dos últimos 10 sorteios • Até 5 combinações filtradas
+        </p>
+      </div>
+      <span class="text-[10px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full border border-white/20 shrink-0">
+        Auto Sync
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-3.5 pt-4 space-y-4">
+    <!-- Painel de Sincronização e Último Resultado -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="statusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              Preparando...
+            </span>
+            <span id="lastConcursoInfo" class="text-xs font-bold text-gray-800">
+              Concurso #----
+            </span>
+          </div>
+          <p id="statusDetail" class="text-[11px] text-gray-500 mt-1">
+            Carregando base e verificando concursos...
+          </p>
+        </div>
+
+        <button
+          id="btnSync"
+          type="button"
+          class="bg-purple-700 hover:bg-purple-800 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0"
+        >
+          <span id="syncIcon">↻</span>
+          <span id="syncText">Sincronizar</span>
+        </button>
+      </div>
+
+      <div class="bg-purple-50/70 border border-purple-100 rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-900">
+            Último Sorteio Analisado
+          </span>
+          <span id="lastDrawDate" class="text-[11px] font-medium text-purple-700">
+            --/--/----
+          </span>
+        </div>
+        <div id="lastDrawBalls" class="grid grid-cols-5 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- Seção Principal: Jogos Gerados -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-extrabold text-gray-900">
+            Combinações Filtradas (Máx. 5)
+          </h2>
+          <p class="text-[11px] text-gray-500">
+            6–8 pares • Soma 170–220 • 8–10 repetidas do último
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <label for="qtdJogosSelect" class="sr-only">Quantidade de jogos</label>
+          <select
+            id="qtdJogosSelect"
+            class="text-xs font-bold bg-gray-100 border border-gray-300 rounded-xl px-2.5 py-2 text-gray-800 focus:outline-none focus:border-purple-600"
+          >
+            <option value="1">1 jogo</option>
+            <option value="2">2 jogos</option>
+            <option value="3">3 jogos</option>
+            <option value="4">4 jogos</option>
+            <option value="5" selected>5 jogos</option>
+          </select>
+          <button
+            id="btnRegenerate"
+            type="button"
+            class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition"
+          >
+            Gerar Novos
+          </button>
+        </div>
+      </div>
+
+      <!-- Legenda das bolinhas -->
+      <div class="flex items-center gap-4 text-[11px] text-gray-600 mb-3 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200/80">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full ball-repeated inline-block"></span>
+          Repetida do último
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full ball-new inline-block"></span>
+          Nova na combinação
+        </span>
+      </div>
+
+      <!-- Lista de Cards dos Jogos -->
+      <div id="gamesContainer" class="space-y-3"></div>
+
+      <!-- Botão Copiar Todos -->
+      <button
+        id="btnCopyAll"
+        type="button"
+        class="mt-4 w-full bg-gray-900 hover:bg-black active:scale-[0.99] text-white text-xs font-bold py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2"
+      >
+        <span>📋</span>
+        <span id="copyAllText">Copiar Todos os 5 Jogos</span>
+      </button>
+    </section>
+
+    <!-- Painel Estatístico dos Últimos 10 Sorteios -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-gray-900">
+          Raio-X dos Últimos 10 Sorteios
+        </h2>
+        <span id="windowRangeLabel" class="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md">
+          10 concursos
+        </span>
+      </div>
+
+      <!-- Cards de Médias -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-gray-50 border border-gray-200/80 rounded-xl p-2.5">
+          <p class="text-[10px] font-semibold text-gray-500 uppercase">Média Pares</p>
+          <p id="statAvgPares" class="text-sm font-extrabold text-gray-900 mt-0.5">--</p>
+        </div>
+        <div class="bg-gray-50 border border-gray-200/80 rounded-xl p-2.5">
+          <p class="text-[10px] font-semibold text-gray-500 uppercase">Média Soma</p>
+          <p id="statAvgSoma" class="text-sm font-extrabold text-gray-900 mt-0.5">--</p>
+        </div>
+        <div class="bg-gray-50 border border-gray-200/80 rounded-xl p-2.5">
+          <p class="text-[10px] font-semibold text-gray-500 uppercase">Média Repetidas</p>
+          <p id="statAvgRep" class="text-sm font-extrabold text-gray-900 mt-0.5">--</p>
+        </div>
+      </div>
+
+      <!-- Quentes e Frias -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="bg-orange-50/70 border border-orange-200/80 rounded-xl p-2.5">
+          <p class="text-[11px] font-bold text-orange-900 mb-1.5">
+            🔥 Mais Sorteadas (Top 6)
+          </p>
+          <div id="hotNumbersList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="bg-sky-50/70 border border-sky-200/80 rounded-xl p-2.5">
+          <p class="text-[11px] font-bold text-sky-900 mb-1.5">
+            ❄️ Menos Sorteadas / Atrasadas
+          </p>
+          <div id="coldNumbersList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Ranking Completo 01 a 25 -->
+      <details class="group pt-1">
+        <summary class="cursor-pointer text-xs font-bold text-purple-700 hover:text-purple-900 flex items-center justify-between py-1 select-none">
+          <span>Ver frequência e atraso de todas as 25 dezenas</span>
+          <span class="text-[10px] bg-purple-100 px-2 py-0.5 rounded-full group-open:rotate-180 transition-transform">▼</span>
+        </summary>
+        <div id="allStatsGrid" class="mt-2.5 space-y-1.5 max-h-72 overflow-y-auto pr-1"></div>
+      </details>
+    </section>
+
+    <!-- Contingência: Inserir Concurso Manualmente -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+      <details>
+        <summary class="cursor-pointer text-xs font-bold text-gray-700 flex items-center justify-between select-none">
+          <span>⚙️ Adicionar concurso manualmente (Contingência)</span>
+          <span class="text-[11px] text-purple-700 font-semibold">Abrir</span>
+        </summary>
+        <form id="manualForm" class="mt-3 space-y-2.5 pt-2.5 border-t border-gray-100">
+          <p class="text-[11px] text-gray-500">
+            Se a rede bloquear consultas externas, informe o número do concurso e as 15 dezenas:
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-700 mb-1">Concurso Nº</label>
+              <input
+                id="manualConcurso"
+                type="number"
+                min="3000"
+                placeholder="Ex: 3845"
+                class="w-full text-xs border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-purple-600"
+                required
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-700 mb-1">Data (opcional)</label>
+              <input
+                id="manualDate"
+                type="text"
+                placeholder="Ex: 03/12/2026"
+                class="w-full text-xs border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-purple-600"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-700 mb-1">15 Dezenas (01 a 25)</label>
+            <input
+              id="manualDezenas"
+              type="text"
+              placeholder="Ex: 01 02 04 05 07 09 10 12 14 15 18 20 21 23 25"
+              class="w-full text-xs border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-purple-600"
+              required
+            />
+          </div>
+          <p id="manualFeedback" class="text-[11px] font-medium hidden"></p>
+          <button
+            type="submit"
+            class="w-full bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold py-2.5 rounded-xl transition"
+          >
+            Salvar Concurso e Recalcular Jogos
+          </button>
+        </form>
+      </details>
+    </section>
+
+    <!-- Aviso Educativo e Matemático -->
+    <footer class="text-center px-2 pt-1">
+      <p class="text-[11px] text-gray-500 leading-relaxed">
+        <strong>Nota matemática:</strong> Os filtros organizam padrões históricos (pares, soma e repetidas), mas cada sorteio é independente. A probabilidade matemática de 14 ou 15 pontos em uma aposta simples de 15 dezenas permanece fixa.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'lotofacil_historico_v2026_12_fast';
+    const MIN_VALID_CONCURSO = 3800;
+    const PRIMOS = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23]);
+
+    const FALLBACK_DRAWS = [
+      { concurso: 3835, data: '21/11/2026', dezenas: [1, 2, 4, 5, 7, 8, 10, 11, 13, 15, 17, 19, 20, 22, 25] },
+      { concurso: 3836, data: '23/11/2026', dezenas: [2, 3, 4, 6, 7, 9, 10, 12, 14, 15, 16, 18, 21, 23, 24] },
+      { concurso: 3837, data: '24/11/2026', dezenas: [1, 3, 5, 6, 8, 9, 11, 12, 13, 15, 17, 19, 21, 22, 25] },
+      { concurso: 3838, data: '25/11/2026', dezenas: [1, 2, 4, 6, 7, 9, 10, 13, 14, 16, 18, 20, 21, 23, 24] },
+      { concurso: 3839, data: '26/11/2026', dezenas: [2, 3, 5, 7, 8, 10, 11, 12, 14, 15, 17, 18, 20, 22, 25] },
+      { concurso: 3840, data: '27/11/2026', dezenas: [1, 3, 4, 5, 7, 9, 11, 13, 14, 16, 17, 19, 21, 24, 25] },
+      { concurso: 3841, data: '28/11/2026', dezenas: [2, 4, 5, 6, 8, 9, 10, 12, 13, 15, 18, 19, 20, 22, 23] },
+      { concurso: 3842, data: '30/11/2026', dezenas: [1, 2, 3, 6, 7, 8, 11, 12, 14, 16, 17, 20, 21, 23, 24] },
+      { concurso: 3843, data: '01/12/2026', dezenas: [1, 3, 4, 5, 8, 9, 10, 11, 13, 14, 16, 18, 20, 22, 25] },
+      { concurso: 3844, data: '02/12/2026', dezenas: [3, 4, 5, 6, 7, 9, 10, 12, 13, 15, 18, 21, 22, 23, 24] }
+    ];
+
+    let historicoAtual = [];
+    let jogosGeradosAtuais = [];
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function normalizarConcurso(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+
+      const num = Number(
+        raw.concurso ?? raw.numero ?? raw.numeroConcurso ?? raw.draw_number
+      );
+      if (!Number.isInteger(num) || num < MIN_VALID_CONCURSO) return null;
+
+      const listaBruta =
+        raw.dezenas ??
+        raw.listaDezenas ??
+        raw.dezenasSorteadasOrdemSorteio ??
+        raw.numeros;
+
+      if (!Array.isArray(listaBruta)) return null;
+
+      const dezenasUnicas = Array.from(
+        new Set(
+          listaBruta
+            .map((d) => Number(String(d).trim()))
+            .filter((d) => Number.isInteger(d) && d >= 1 && d <= 25)
+        )
+      ).sort((a, b) => a - b);
+
+      if (dezenasUnicas.length !== 15) return null;
+
+      const dataStr = String(
+        raw.data ?? raw.dataApuracao ?? raw.data_sorteio ?? 'Data não informada'
+      );
+
+      return {
+        concurso: num,
+        data: dataStr,
+        dezenas: dezenasUnicas
+      };
+    }
+
+    function mesclarOrdenarHistorico(lista) {
+      const mapa = new Map();
+      for (const item of lista) {
+        const valido = normalizarConcurso(item);
+        if (valido) {
+          mapa.set(valido.concurso, valido);
+        }
+      }
+      return Array.from(mapa.values())
+        .sort((a, b) => a.concurso - b.concurso)
+        .slice(-30);
+    }
+
+    function carregarCacheLocal() {
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (!salvo) return null;
+        const parsed = JSON.parse(salvo);
+        if (!Array.isArray(parsed)) return null;
+        const limpo = mesclarOrdenarHistorico(parsed);
+        return limpo.length >= 10 ? limpo : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function salvarCacheLocal(lista) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+      } catch {
+        // Ignora erro de quota
+      }
+    }
+
+    function fetchRapido(url, ms = 1800) {
+      return new Promise((resolve, reject) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error('timeout'));
+        }, ms);
+
+        fetch(url, { signal: controller.signal, cache: 'no-store' })
+          .then((resp) => {
+            if (!resp.ok) throw new Error('http');
+            return resp.json();
+          })
+          .then((data) => {
+            clearTimeout(timer);
+            resolve(data);
+          })
+          .catch((err) => {
+            clearTimeout(timer);
+            reject(err);
+          });
+      });
+    }
+
+    // Consulta rápida com teto máximo de ~3.5s para nunca travar o celular
+    async function buscarResultadosOnline() {
+      const baseExistente = carregarCacheLocal() || [...FALLBACK_DRAWS];
+      const maiorConcursoAtual = baseExistente[baseExistente.length - 1].concurso;
+
+      const endpoints = [
+        'https://loteriascaixa-api.herokuapp.com/api/lotofacil/latest',
+        'https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil',
+        'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil')
+      ];
+
+      for (const url of endpoints) {
+        try {
+          const payload = await fetchRapido(url, 1500);
+
+          if (Array.isArray(payload)) {
+            const combinados = mesclarOrdenarHistorico([...baseExistente, ...payload]);
+            if (combinados.length >= 10) {
+              const topo = combinados[combinados.length - 1].concurso;
+              if (topo >= maiorConcursoAtual) {
+                return {
+                  origem: 'online',
+                  detalhe: `Atualizado online (Concurso #${topo})`,
+                  historico: combinados
+                };
+              }
+            }
+          }
+
+          const ultimo = normalizarConcurso(payload);
+          if (ultimo && ultimo.concurso >= maiorConcursoAtual) {
+            const combinados = mesclarOrdenarHistorico([...baseExistente, ultimo]);
+            return {
+              origem: 'online',
+              detalhe: `Atualizado online (Concurso #${ultimo.concurso})`,
+              historico: combinados
+            };
+          }
+        } catch {
+          // Segue para a próxima fonte rapidamente
+        }
+      }
+
+      if (carregarCacheLocal()) {
+        const topo = baseExistente[baseExistente.length - 1].concurso;
+        return {
+          origem: 'cache',
+          detalhe: `Cache local ativo (Concurso #${topo})`,
+          historico: baseExistente
+        };
+      }
+
+      const fallbackOrdenado = mesclarOrdenarHistorico(FALLBACK_DRAWS);
+      const topoFallback = fallbackOrdenado[fallbackOrdenado.length - 1].concurso;
+      return {
+        origem: 'offline',
+        detalhe: `Base atualizada até o Concurso #${topoFallback}`,
+        historico: fallbackOrdenado
+      };
+    }
+
+    function analisarUltimos10(historico) {
+      const janela = historico.slice(-10);
+      const stats = {};
+      for (let d = 1; d <= 25; d++) {
+        stats[d] = { dezena: d, freq: 0, atraso: 0 };
+      }
+
+      for (const sorteio of janela) {
+        for (const d of sorteio.dezenas) {
+          stats[d].freq += 1;
+        }
+      }
+
+      for (let d = 1; d <= 25; d++) {
+        let atraso = 0;
+        for (let i = janela.length - 1; i >= 0; i--) {
+          if (janela[i].dezenas.includes(d)) break;
+          atraso += 1;
+        }
+        stats[d].atraso = atraso;
+      }
+
+      let somaPares = 0;
+      let somaTotal = 0;
+      let somaRepetidas = 0;
+      let contRep = 0;
+
+      for (let i = 0; i < janela.length; i++) {
+        const dz = janela[i].dezenas;
+        somaPares += dz.filter((n) => n % 2 === 0).length;
+        somaTotal += dz.reduce((acc, n) => acc + n, 0);
+
+        if (i > 0) {
+          const prevSet = new Set(janela[i - 1].dezenas);
+          somaRepetidas += dz.filter((n) => prevSet.has(n)).length;
+          contRep += 1;
+        }
+      }
+
+      const listaStats = Object.values(stats).sort((a, b) => {
+        if (b.freq !== a.freq) return b.freq - a.freq;
+        return a.atraso - b.atraso;
+      });
+
+      return {
+        janela,
+        listaStats,
+        mapaStats: stats,
+        mediaPares: (somaPares / janela.length).toFixed(1),
+        mediaSoma: Math.round(somaTotal / janela.length),
+        mediaRepetidas: contRep > 0 ? (somaRepetidas / contRep).toFixed(1) : '9.0'
+      };
+    }
+
+    function sortearPonderado(mapaStats) {
+      const pool = [];
+      for (let d = 1; d <= 25; d++) {
+        const s = mapaStats[d];
+        const peso = Math.max(2, 4 + s.freq + (s.atraso >= 3 ? 2 : 0));
+        pool.push({ dezena: d, peso });
+      }
+
+      const escolhidas = [];
+      while (escolhidas.length < 15) {
+        const totalPeso = pool.reduce((acc, item) => acc + item.peso, 0);
+        let r = Math.random() * totalPeso;
+        for (let i = 0; i < pool.length; i++) {
+          r -= pool[i].peso;
+          if (r <= 0) {
+            escolhidas.push(pool[i].dezena);
+            pool.splice(i, 1);
+            break;
+          }
+        }
+      }
+
+      return escolhidas.sort((a, b) => a - b);
+    }
+
+    function avaliarCombinacao(jogo, ultimoSet) {
+      const pares = jogo.filter((d) => d % 2 === 0).length;
+      const impares = 15 - pares;
+      const soma = jogo.reduce((acc, d) => acc + d, 0);
+      const primos = jogo.filter((d) => PRIMOS.has(d)).length;
+      const repetidas = jogo.filter((d) => ultimoSet.has(d)).length;
+
+      const aprovado =
+        pares >= 6 && pares <= 8 &&
+        soma >= 170 && soma <= 220 &&
+        repetidas >= 8 && repetidas <= 10;
+
+      return { aprovado, pares, impares, soma, primos, repetidas };
+    }
+
+    function gerarJogosFiltrados(historico, quantidade = 5) {
+      const qtdSegura = Math.min(5, Math.max(1, Number(quantidade) || 5));
+      const { mapaStats } = analisarUltimos10(historico);
+      const ultimoSorteio = historico[historico.length - 1].dezenas;
+      const ultimoSet = new Set(ultimoSorteio);
+
+      const jogos = [];
+      const assinaturas = new Set();
+      let tentativas = 0;
+
+      while (jogos.length < qtdSegura && tentativas < 30000) {
+        tentativas += 1;
+        const candidato = sortearPonderado(mapaStats);
+        const chave = candidato.join('-');
+        if (assinaturas.has(chave)) continue;
+
+        const metricas = avaliarCombinacao(candidato, ultimoSet);
+        if (metricas.aprovado) {
+          assinaturas.add(chave);
+          jogos.push({
+            dezenas: candidato,
+            ...metricas
+          });
+        }
+      }
+
+      return jogos;
+    }
+
+    function atualizarStatusUI(origem, detalhe, ultimoSorteio) {
+      const badge = document.getElementById('statusBadge');
+      const detailEl = document.getElementById('statusDetail');
+      const concursoEl = document.getElementById('lastConcursoInfo');
+      const dateEl = document.getElementById('lastDrawDate');
+      const ballsEl = document.getElementById('lastDrawBalls');
+
+      concursoEl.textContent = `Concurso #${ultimoSorteio.concurso}`;
+      dateEl.textContent = ultimoSorteio.data;
+      detailEl.textContent = detalhe;
+
+      if (origem === 'online') {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Online';
+      } else if (origem === 'cache') {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Cache Local';
+      } else if (origem === 'manual') {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span> Atualizado Manual';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Base Atualizada';
+      }
+
+      ballsEl.innerHTML = ultimoSorteio.dezenas
+        .map(
+          (d) => `
+          <div class="ball-lotofacil text-white font-extrabold text-xs sm:text-sm h-9 rounded-full flex items-center justify-center">
+            ${pad2(d)}
+          </div>`
+        )
+        .join('');
+    }
+
+    function renderizarEstatisticas(analise) {
+      const { janela, listaStats, mediaPares, mediaSoma, mediaRepetidas } = analise;
+      const primeiro = janela[0].concurso;
+      const ultimo = janela[janela.length - 1].concurso;
+
+      document.getElementById('windowRangeLabel').textContent = `Conc. ${primeiro} a ${ultimo}`;
+      document.getElementById('statAvgPares').textContent = `${mediaPares} P / ${(15 - Number(mediaPares)).toFixed(1)} I`;
+      document.getElementById('statAvgSoma').textContent = mediaSoma;
+      document.getElementById('statAvgRep').textContent = `${mediaRepetidas} dez.`;
+
+      const quentes = listaStats.slice(0, 6);
+      const frias = [...listaStats]
+        .sort((a, b) => a.freq - b.freq || b.atraso - a.atraso)
+        .slice(0, 6);
+
+      document.getElementById('hotNumbersList').innerHTML = quentes
+        .map(
+          (item) => `
+          <span class="inline-flex items-center gap-1 bg-white border border-orange-200 px-2 py-1 rounded-lg text-xs font-bold text-orange-950">
+            ${pad2(item.dezena)}
+            <span class="text-[10px] font-semibold text-orange-600">(${item.freq}x)</span>
+          </span>`
+        )
+        .join('');
+
+      document.getElementById('coldNumbersList').innerHTML = frias
+        .map(
+          (item) => `
+          <span class="inline-flex items-center gap-1 bg-white border border-sky-200 px-2 py-1 rounded-lg text-xs font-bold text-sky-950">
+            ${pad2(item.dezena)}
+            <span class="text-[10px] font-semibold text-sky-600">(${item.freq}x • ${item.atraso}a)</span>
+          </span>`
+        )
+        .join('');
+
+      const ordenadoPorDezena = [...listaStats].sort((a, b) => a.dezena - b.dezena);
+      document.getElementById('allStatsGrid').innerHTML = ordenadoPorDezena
+        .map((item) => {
+          const pct = Math.round((item.freq / janela.length) * 100);
+          return `
+            <div class="flex items-center gap-2 text-xs">
+              <span class="w-7 font-extrabold text-gray-800">${pad2(item.dezena)}</span>
+              <div class="flex-1 bg-gray-100 h-2.5 rounded-full overflow-hidden">
+                <div class="bg-purple-600 h-full rounded-full" style="width: ${pct}%"></div>
+              </div>
+              <span class="w-24 text-right text-[11px] font-medium text-gray-600">
+                ${item.freq}/10 • atr: ${item.atraso}
+              </span>
+            </div>`;
+        })
+        .join('');
+    }
+
+    function renderizarJogos(jogos, ultimoSorteio) {
+      const container = document.getElementById('gamesContainer');
+      const ultimoSet = new Set(ultimoSorteio.dezenas);
+      const copyAllText = document.getElementById('copyAllText');
+      copyAllText.textContent = `Copiar Todos os ${jogos.length} Jogos`;
+
+      container.innerHTML = jogos
+        .map((jogo, idx) => {
+          const bolinhas = jogo.dezenas
+            .map((d) => {
+              const repetida = ultimoSet.has(d);
+              return `
+                <div class="${repetida ? 'ball-repeated' : 'ball-new'} font-extrabold text-xs sm:text-sm h-8 sm:h-9 rounded-full flex items-center justify-center">
+                  ${pad2(d)}
+                </div>`;
+            })
+            .join('');
+
+          return `
+            <article class="border border-gray-200 rounded-2xl p-3 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="bg-purple-100 text-purple-900 font-extrabold text-xs px-2.5 py-0.5 rounded-lg">
+                    Jogo ${idx + 1}
+                  </span>
+                  <span class="text-[11px] text-gray-500 font-medium">
+                    ${jogo.pares}P/${jogo.impares}I • Soma ${jogo.soma} • ${jogo.repetidas} rep.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onclick="copiarJogoIndividual(${idx}, this)"
+                  class="text-[11px] font-bold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-lg transition"
+                >
+                  Copiar
+                </button>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                ${bolinhas}
+              </div>
+            </article>`;
+        })
+        .join('');
+    }
+
+    async function copiarTexto(texto) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(texto);
+        return;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = texto;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+
+    window.copiarJogoIndividual = async function (index, btnEl) {
+      const jogo = jogosGeradosAtuais[index];
+      if (!jogo) return;
+      const texto = `Lotofácil - Jogo ${index + 1}: ${jogo.dezenas.map(pad2).join(' - ')}`;
+      await copiarTexto(texto);
+      const original = btnEl.textContent;
+      btnEl.textContent = 'Copiado!';
+      btnEl.classList.add('bg-emerald-100', 'text-emerald-800');
+      setTimeout(() => {
+        btnEl.textContent = original;
+        btnEl.classList.remove('bg-emerald-100', 'text-emerald-800');
+      }, 1500);
+    };
+
+    function recalcularTudo(origem, detalhe) {
+      const ultimo = historicoAtual[historicoAtual.length - 1];
+      const analise = analisarUltimos10(historicoAtual);
+      const qtd = Number(document.getElementById('qtdJogosSelect').value) || 5;
+
+      jogosGeradosAtuais = gerarJogosFiltrados(historicoAtual, qtd);
+      atualizarStatusUI(origem, detalhe, ultimo);
+      renderizarEstatisticas(analise);
+      renderizarJogos(jogosGeradosAtuais, ultimo);
+    }
+
+    function destravarBotaoSync() {
+      const btnSync = document.getElementById('btnSync');
+      const syncIcon = document.getElementById('syncIcon');
+      const syncText = document.getElementById('syncText');
+      btnSync.disabled = false;
+      syncIcon.textContent = '↻';
+      syncText.textContent = 'Sincronizar';
+    }
+
+    async function executarSincronizacao() {
+      const btnSync = document.getElementById('btnSync');
+      const syncIcon = document.getElementById('syncIcon');
+      const syncText = document.getElementById('syncText');
+
+      btnSync.disabled = true;
+      syncIcon.innerHTML = '<span class="spinner"></span>';
+      syncText.textContent = 'Buscando...';
+
+      // Trava de segurança absoluta de 4 segundos para nunca prender a tela
+      const travaSeguranca = setTimeout(() => {
+        destravarBotaoSync();
+      }, 4000);
+
+      try {
+        const resultado = await buscarResultadosOnline();
+        historicoAtual = resultado.historico;
+        salvarCacheLocal(historicoAtual);
+        recalcularTudo(resultado.origem, resultado.detalhe);
+      } catch {
+        historicoAtual = carregarCacheLocal() || mesclarOrdenarHistorico(FALLBACK_DRAWS);
+        recalcularTudo('offline', 'Modo rápido: usando base local');
+      } finally {
+        clearTimeout(travaSeguranca);
+        destravarBotaoSync();
+      }
+    }
+
+    document.getElementById('btnSync').addEventListener('click', executarSincronizacao);
+
+    document.getElementById('btnRegenerate').addEventListener('click', () => {
+      if (!historicoAtual.length) return;
+      const ultimo = historicoAtual[historicoAtual.length - 1];
+      const qtd = Number(document.getElementById('qtdJogosSelect').value) || 5;
+      jogosGeradosAtuais = gerarJogosFiltrados(historicoAtual, qtd);
+      renderizarJogos(jogosGeradosAtuais, ultimo);
+    });
+
+    document.getElementById('qtdJogosSelect').addEventListener('change', () => {
+      if (!historicoAtual.length) return;
+      const ultimo = historicoAtual[historicoAtual.length - 1];
+      const qtd = Number(document.getElementById('qtdJogosSelect').value) || 5;
+      jogosGeradosAtuais = gerarJogosFiltrados(historicoAtual, qtd);
+      renderizarJogos(jogosGeradosAtuais, ultimo);
+    });
+
+    document.getElementById('btnCopyAll').addEventListener('click', async () => {
+      if (!jogosGeradosAtuais.length) return;
+      const ultimo = historicoAtual[historicoAtual.length - 1];
+      const linhas = [
+        `*Lotofácil — Jogos Filtrados (Base: Conc. #${ultimo.concurso})*`,
+        ...jogosGeradosAtuais.map(
+          (j, i) => `Jogo ${i + 1}: ${j.dezenas.map(pad2).join(' - ')}`
+        )
+      ];
+      await copiarTexto(linhas.join('\n'));
+      const label = document.getElementById('copyAllText');
+      const anterior = label.textContent;
+      label.textContent = 'Todos os jogos copiados!';
+      setTimeout(() => {
+        label.textContent = anterior;
+      }, 1800);
+    });
+
+    document.getElementById('manualForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const feedback = document.getElementById('manualFeedback');
+      const numConcurso = Number(document.getElementById('manualConcurso').value);
+      const dataInformada =
+        document.getElementById('manualDate').value.trim() ||
+        new Date().toLocaleDateString('pt-BR');
+      const textoDezenas = document.getElementById('manualDezenas').value;
+
+      const extraidas = Array.from(
+        new Set(
+          (textoDezenas.match(/\d+/g) || [])
+            .map(Number)
+            .filter((n) => n >= 1 && n <= 25)
+        )
+      ).sort((a, b) => a - b);
+
+      if (!Number.isInteger(numConcurso) || numConcurso < MIN_VALID_CONCURSO) {
+        feedback.textContent = `Informe um número de concurso válido (>= ${MIN_VALID_CONCURSO}).`;
+        feedback.className = 'text-[11px] font-semibold text-red-600 block';
+        return;
+      }
+
+      if (extraidas.length !== 15) {
+        feedback.textContent = `Você informou ${extraidas.length} dezenas válidas. São necessárias exatamente 15 dezenas únicas entre 01 e 25.`;
+        feedback.className = 'text-[11px] font-semibold text-red-600 block';
+        return;
+      }
+
+      historicoAtual = mesclarOrdenarHistorico([
+        ...historicoAtual,
+        { concurso: numConcurso, data: dataInformada, dezenas: extraidas }
+      ]);
+      salvarCacheLocal(historicoAtual);
+      recalcularTudo('manual', `Concurso #${numConcurso} adicionado manualmente`);
+
+      feedback.textContent = `Concurso #${numConcurso} salvo e jogos recalculados com sucesso!`;
+      feedback.className = 'text-[11px] font-semibold text-emerald-700 block';
+    });
+
+    // Renderiza imediatamente na abertura e tenta sincronizar sem travar
+    document.addEventListener('DOMContentLoaded', () => {
+      historicoAtual = carregarCacheLocal() || mesclarOrdenarHistorico(FALLBACK_DRAWS);
+      recalcularTudo('offline', 'Carregando dados mais recentes...');
+      executarSincronizacao();
+    });
+  </script>
+</body>
+</html>
